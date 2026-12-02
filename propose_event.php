@@ -26,8 +26,9 @@ if (isset($_POST['question'])) {
     // mysqli_real_escape_string : evite que les apostrophes cassent la requete SQL
     $question = mysqli_real_escape_string($db, $_POST['question']);
     $end_date = mysqli_real_escape_string($db, $_POST['end_date']);
+    $end_date_timestamp = strtotime($_POST['end_date']);
 
-    if($_POST['end_date'] <= strtotime(date("d-m-y h:i:s"))){
+    if ($end_date_timestamp === false || $end_date_timestamp <= time()) {
         echo "The event must not be finished";
     }
     else{
@@ -50,7 +51,7 @@ if (isset($_POST['question'])) {
     }
     ?>
     </select><br>
-    End date: <input type="datetime-local" name="end_date" required><br>
+    End date: <input type="datetime-local" name="end_date" min="<?= date('Y-m-d\TH:i') ?>" required><br>
     <input type="submit" value="Propose">
 </form>
 </body>
