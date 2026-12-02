@@ -1,39 +1,51 @@
 <?php
-require 'db.php';
-session_start();
+/*
+  PROPOSE_EVENT.PHP
+  Role       : Formulaire pour proposer un event
+  Acces      : user connecte
+  Tables     : lit market, ecrit event
+  A retenir  : l'event est PENDING : un moderateur doit le valider
+*/
+include 'db_connection.php'; ?>
+<html>
+<body>
+<?php
+include 'menu.php';
+// PROTECTION : sans user connecte, die() arrete la page ici
+if (!isset($_SESSION['user_id'])) {
+    die("Log in as a user first.");
+}
+$user_id = $_SESSION['user_id'];
+?>
+<!-- Titre et contenu affiches dans la page -->
+<h1>Propose an event</h1>
+<?php
+// isset : vrai seulement si le formulaire a ete envoye
+if (isset($_POST['question'])) {
+    $market_id = (int) $_POST['market_id'];
+    // mysqli_real_escape_string : evite que les apostrophes cassent la requete SQL
+    $question = mysqli_real_escape_string($db, $_POST['question']);
+    $end_date = mysqli_real_escape_string($db, $_POST['end_date']);
 
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $market_id = 1; // ID du marché par défaut (Esport)
-    $proposed_by = $_SESSION['user_id'] ?? 1; 
-    $question = $_POST['question'];
-    $start = $_POST['start_date'];
-    $end = $_POST['end_date'];
-
-    $sql = "INSERT INTO `EVENT` (MARKET_ID, PROPOSED_BY, QUESTION, STATUS, START_DATE, END_DATE, ODDS) 
-            VALUES (?, ?, ?, 'PENDING', ?, ?, 2.00)";
-    $stmt = $pdo->prepare($sql);
-    
-    if ($stmt->execute([$market_id, $proposed_by, $question, $start, $end])) {
-        echo "<p'>Proposition send, waiting for validation</p>";
-    } else {
-        echo "<p'>Error</p>";
-    }
+    mysqli_query($db, "INSERT INTO event (MARKET_ID, PROPOSED_BY, QUESTION, STATUS, END_DATE)
+                       VALUES ($market_id, $user_id, '$question', 'PENDING', '$end_date')");
+    echo "Event sent, a moderator will review it.";
 }
 ?>
-<!DOCTYPE html>
-<html>
-<head><title>Propose an event</title></head>
-<body>
-    <h2>Propose an event</h2>
-    <form method="POST">
-        <label>Question about event :</label><br>
-        <input type="text" name="question" required><br><br>
-        <label>Start date :</label><br>
-        <input type="datetime-local" name="start_date" required><br><br>
-        <label>End date :</label><br>
-        <input type="datetime-local" name="end_date" required><br><br>
-        <button type="submit">Propose</button>
-    </form>
-    <a href="index.php">Return</a>
+<!-- Formulaire : envoye a cette meme page, lu en PHP avec $_POST -->
+<form method="post">
+    Question (yes / no): <input type="text" name="question" maxlength="300" required><br>
+    Market: <select name="market_id">
+    <?php
+    $res = mysqli_query($db, "SELECT * FROM market");
+    // Boucle : un tour par ligne renvoyee par la base
+    while ($row = mysqli_fetch_array($res)) {
+        echo "<option value='{$row['ID']}'>{$row['NAME']}</option>";
+    }
+    ?>
+    </select><br>
+    End date: <input type="datetime-local" name="end_date" required><br>
+    <input type="submit" value="Propose">
+</form>
 </body>
 </html>

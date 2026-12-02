@@ -1,31 +1,41 @@
 <?php
-require 'db.php';
-session_start();
-
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $email = $_POST['email'];
-    
-    $stmt = $pdo->prepare("SELECT ID FROM `USER` WHERE EMAIL = ?");
-    $stmt->execute([$email]);
-    $user = $stmt->fetch();
-
-    if ($user) {
-        $_SESSION['user_id'] = $user['ID'];
-        echo "<p>Connexion successed ! <a href='index.php'>Go to home</a></p>";
+/*
+  LOGIN.PHP
+  Role       : Connexion d'un user (par email)
+  Acces      : tout le monde
+  Tables     : lit user, ecrit login_log
+  A retenir  : login_log sert a l'analyse du churn
+*/
+include 'db_connection.php';
+// Texte affiche plus bas dans la page
+$message = "";
+// isset : vrai seulement si le formulaire a ete envoye
+if (isset($_POST['email'])) {
+    $email = mysqli_real_escape_string($db, $_POST['email']);
+    $res = mysqli_query($db, "SELECT * FROM user WHERE EMAIL = '$email'");
+    $row = mysqli_fetch_array($res);
+    // $row est vide si aucun compte n'a cet email
+    if ($row) {
+        session_unset(); // deconnecte le profil precedent
+        // On retient qui est connecte, d'une page a l'autre
+        $_SESSION['user_id'] = $row['ID'];
+        mysqli_query($db, "INSERT INTO login_log (USER_ID, CREATED_AT) VALUES ({$row['ID']}, NOW())");
+        $message = "You are logged in.";
     } else {
-        echo "<p>Cannot found user id</p>";
+        $message = "Unknown email.";
     }
 }
 ?>
-<!DOCTYPE html>
 <html>
-<head><title>Connexion</title></head>
 <body>
-    <h2>Connexion</h2>
-    <form method="POST">
-        <label>Email :</label><br>
-        <input type="email" name="email" required><br><br>
-        <button type="submit">Connect</button>
-    </form>
+<?php include 'menu.php'; ?>
+<!-- Titre et contenu affiches dans la page -->
+<h1>User log in</h1>
+<?php echo $message; ?>
+<!-- Formulaire : envoye a cette meme page, lu en PHP avec $_POST -->
+<form method="post">
+    Email: <input type="email" name="email" required>
+    <input type="submit" value="Log in">
+</form>
 </body>
 </html>

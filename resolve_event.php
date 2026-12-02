@@ -1,58 +1,80 @@
 <?php
-require 'db.php';
+/*
+  RESOLVE_EVENT.PHP
+  Role       : Donner le resultat d'un event et payer les gagnants
+  Acces      : MODERATOR ou ADMIN
+  Tables     : lit et ecrit event, bet ; ecrit user
+  A retenir  : transaction : tout est paye, ou rien
+*/
+include 'db_connection.php'; ?>
+<html>
+<body>
+<?php
+include 'menu.php';
+// PROTECTION : sans le bon role, die() arrete la page ici
+if (!isset($_SESSION['role']) || ($_SESSION['role'] != 'MODERATOR' && $_SESSION['role'] != 'ADMIN')) {
+    die("Access denied.");
+}
+$staff_id = $_SESSION['staff_id'];
 
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $event_id = $_POST['event_id'];
-    $result = $_POST['result']; // ex: 'Oui' ou 'Non'
+// isset : vrai seulement si un bouton a ete clique
+if (isset($_POST['event_id'])) {
+    // ID de l'event choisi ; (int) force un nombre
+    $event_id = (int) $_POST['event_id'];
+    $result = $_POST['result'];
 
-    // 1. Mettre à jour l'événement (BPMN: Close bets / Resolve)
-    $stmt = $pdo->prepare("UPDATE `EVENT` SET STATUS = 'RESOLVED', RESULT = ? WHERE ID = ?");
-    $stmt->execute([$result, $event_id]);
+    mysqli_query($db, "START TRANSACTION");
+    $res = mysqli_query($db, "SELECT * FROM event WHERE ID = $event_id AND STATUS = 'OPEN' AND END_DATE <= NOW() FOR UPDATE");
+    $event = mysqli_fetch_array($res);
 
-    // 2. Récupérer la cote de l'événement
-    $stmt = $pdo->prepare("SELECT ODDS FROM `EVENT` WHERE ID = ?");
-    $stmt->execute([$event_id]);
-    $event = $stmt->fetch();
-    $odds = $event['ODDS'];
+    // Refus si l'event n'est pas termine, deja resolu, ou si le resultat est invalide
+    if (!$event || ($result != 'Yes' && $result != 'No')) {
+        echo "This event cannot be resolved.";
+    } else {
+        // Total mise, puis part misee sur la bonne reponse
+        $total = $event['YES_STAKE'] + $event['NO_STAKE'];
+        if ($result == 'Yes') {
+            $winning_stake = $event['YES_STAKE'];
+        } else {
+            $winning_stake = $event['NO_STAKE'];
+        }
 
-    // 3. Trouver tous les paris pour cet événement
-    // (Dans un vrai système, on vérifierait sur quoi l'utilisateur a parié. 
-    // Ici, on considère que tous les paris sur cet événement sont gagnants pour l'exemple)
-    $bets_stmt = $pdo->prepare("SELECT * FROM `BET` WHERE EVENT_ID = ?");
-    $bets_stmt->execute([$event_id]);
-    $bets = $bets_stmt->fetchAll();
-
-    foreach ($bets as $bet) {
-        $user_id = $bet['USER_ID'];
-        $amount = $bet['AMOUNT'];
-        
-        // Calcul du gain (BPMN: Win token balance += bet_size * odds)
-        $winnings = $amount * $odds;
-
-        // Créditer l'utilisateur
-        $update_user = $pdo->prepare("UPDATE `USER` SET TOKEN_BALANCE = TOKEN_BALANCE + ? WHERE ID = ?");
-        $update_user->execute([$winnings, $user_id]);
-
-        // Tracer dans WIN_TOKEN
-        $insert_token = $pdo->prepare("INSERT INTO `WIN_TOKEN` (USER_ID, AMOUNT, CREATED_AT) VALUES (?, ?, NOW())");
-        $insert_token->execute([$user_id, $winnings]);
+        // Pour chaque pari : calculer le statut et le gain, puis payer
+        $res = mysqli_query($db, "SELECT * FROM bet WHERE EVENT_ID = $event_id");
+        // Boucle : un tour par pari
+        while ($bet = mysqli_fetch_array($res)) {
+            if ($winning_stake == 0) {           // personne n'a gagne : tout le monde est rembourse
+                $status = 'REFUNDED';
+                $payout = $bet['AMOUNT'];
+            } else if ($bet['CHOICE'] == $result) { // gagnant : mise x cote finale
+                $status = 'WON';
+                $payout = round($bet['AMOUNT'] * $total / $winning_stake, 2);
+            } else {
+                $status = 'LOST';
+                $payout = 0;
+            }
+            mysqli_query($db, "UPDATE bet SET STATUS = '$status', PAYOUT = $payout WHERE ID = {$bet['ID']}");
+            mysqli_query($db, "UPDATE user SET TOKEN_BALANCE = TOKEN_BALANCE + $payout WHERE ID = {$bet['USER_ID']}");
+        }
+        mysqli_query($db, "UPDATE event SET STATUS = 'RESOLVED', RESULT = '$result', RESOLVED_BY = $staff_id WHERE ID = $event_id");
+        echo "Event resolved, winners are paid.";
     }
-
-    echo "<p'>Événement $event_id resolved with success (Result: $result).</p>";
+    // COMMIT : valide tout et libere les verrous
+    mysqli_query($db, "COMMIT");
 }
 ?>
-<!DOCTYPE html>
-<html>
-<head><title>Resolve an eventt</title></head>
-<body>
-    <h2>Resolve an event (Admin)</h2>
-    <form method="POST">
-        <label>ID event</label><br>
-        <input type="number" name="event_id" required><br><br>
-        <label>Résult :</label><br>
-        <input type="text" name="result" required><br><br>
-        <button type="submit">Resolve and pay</button>
-    </form>
-    <a href="index.php">Return</a>
+<!-- Titre et contenu affiches dans la page -->
+<h1>Events to resolve</h1>
+<?php
+$res = mysqli_query($db, "SELECT * FROM event WHERE STATUS = 'OPEN' AND END_DATE <= NOW()");
+// Boucle : un tour par ligne renvoyee par la base
+while ($row = mysqli_fetch_array($res)) {
+    echo "<form method='post'>" . $row['QUESTION'] . " Result: ";
+    // Champ cache : indique au serveur quel event est concerne
+    echo "<input type='hidden' name='event_id' value='{$row['ID']}'>";
+    echo "<input type='submit' name='result' value='Yes'> ";
+    echo "<input type='submit' name='result' value='No'></form>";
+}
+?>
 </body>
 </html>

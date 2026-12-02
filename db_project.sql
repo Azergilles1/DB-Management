@@ -1,247 +1,122 @@
--- phpMyAdmin SQL Dump
--- version 5.2.1
--- https://www.phpmyadmin.net/
---
--- Host: 127.0.0.1
--- Generation Time: Nov 30, 2026 at 08:28 PM
--- Server version: 10.4.32-MariaDB
--- PHP Version: 8.2.12
+CREATE DATABASE prediction_simple CHARACTER SET utf8mb4;
+USE prediction_simple;
 
-SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
-START TRANSACTION;
-SET time_zone = "+00:00";
+-- Categories d'events
+CREATE TABLE market (
+  ID INT AUTO_INCREMENT PRIMARY KEY,
+  NAME VARCHAR(100) NOT NULL
+);
 
+-- FAVOURITE_MARKET_ID is used to personalise the home page
+CREATE TABLE user (
+  ID INT AUTO_INCREMENT PRIMARY KEY,
+  USERNAME VARCHAR(100) NOT NULL,
+  EMAIL VARCHAR(255) NOT NULL UNIQUE,
+  TOKEN_BALANCE DECIMAL(12,2) NOT NULL,
+  FAVOURITE_MARKET_ID INT NULL,
+  CREATED_AT DATETIME NOT NULL,
+  FOREIGN KEY (FAVOURITE_MARKET_ID) REFERENCES market(ID)
+);
 
-/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
-/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
-/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!40101 SET NAMES utf8mb4 */;
+-- People who work for the platform. ROLE: MODERATOR, AD_MANAGER, ANALYST or ADMIN
+CREATE TABLE staff (
+  ID INT AUTO_INCREMENT PRIMARY KEY,
+  NAME VARCHAR(100) NOT NULL,
+  EMAIL VARCHAR(255) NOT NULL UNIQUE,
+  ROLE VARCHAR(20) NOT NULL
+);
 
---
--- Database: `db_project`
---
+-- STATUS: PENDING, OPEN, REJECTED or RESOLVED
+CREATE TABLE event (
+  ID INT AUTO_INCREMENT PRIMARY KEY,
+  MARKET_ID INT NOT NULL,
+  PROPOSED_BY INT NOT NULL,
+  QUESTION VARCHAR(300) NOT NULL,
+  STATUS VARCHAR(20) NOT NULL,
+  END_DATE DATETIME NOT NULL,
+  YES_STAKE DECIMAL(12,2) NOT NULL DEFAULT 0,
+  NO_STAKE DECIMAL(12,2) NOT NULL DEFAULT 0,
+  YES_ODDS DECIMAL(10,2) NULL,
+  NO_ODDS DECIMAL(10,2) NULL,
+  RESULT VARCHAR(3) NULL,
+  REVIEWED_BY INT NULL,
+  RESOLVED_BY INT NULL,
+  FOREIGN KEY (MARKET_ID) REFERENCES market(ID),
+  FOREIGN KEY (PROPOSED_BY) REFERENCES user(ID),
+  FOREIGN KEY (REVIEWED_BY) REFERENCES staff(ID),
+  FOREIGN KEY (RESOLVED_BY) REFERENCES staff(ID)
+);
 
--- --------------------------------------------------------
+-- CHOICE: Yes or No. STATUS: OPEN, WON, LOST or REFUNDED
+CREATE TABLE bet (
+  ID INT AUTO_INCREMENT PRIMARY KEY,
+  USER_ID INT NOT NULL,
+  EVENT_ID INT NOT NULL,
+  CHOICE VARCHAR(3) NOT NULL,
+  AMOUNT DECIMAL(12,2) NOT NULL,
+  STATUS VARCHAR(20) NOT NULL,
+  PAYOUT DECIMAL(12,2) NOT NULL DEFAULT 0,
+  CREATED_AT DATETIME NOT NULL,
+  FOREIGN KEY (USER_ID) REFERENCES user(ID),
+  FOREIGN KEY (EVENT_ID) REFERENCES event(ID)
+);
 
---
--- Table structure for table `ad`
---
+-- Pubs (revenu de la plateforme)
+CREATE TABLE ad (
+  ID INT AUTO_INCREMENT PRIMARY KEY,
+  TITLE VARCHAR(150) NOT NULL,
+  PRICE_PER_CLICK DECIMAL(6,2) NOT NULL
+);
 
-CREATE TABLE `ad` (
-  `ID` int(11) NOT NULL,
-  `TITLE` varchar(150) NOT NULL,
-  `CONTENT` text NOT NULL,
-  `ACTIVE` tinyint(1) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+-- Relation N-N : quelle pub sur quel event
+CREATE TABLE event_ad (
+  EVENT_ID INT NOT NULL,
+  AD_ID INT NOT NULL,
+  PRIMARY KEY (EVENT_ID, AD_ID),
+  FOREIGN KEY (EVENT_ID) REFERENCES event(ID),
+  FOREIGN KEY (AD_ID) REFERENCES ad(ID)
+);
 
--- --------------------------------------------------------
+-- Data collected for machine learning: which ads work on which events
+CREATE TABLE ad_click (
+  ID INT AUTO_INCREMENT PRIMARY KEY,
+  AD_ID INT NOT NULL,
+  EVENT_ID INT NOT NULL,
+  USER_ID INT NOT NULL,
+  CREATED_AT DATETIME NOT NULL,
+  FOREIGN KEY (AD_ID) REFERENCES ad(ID),
+  FOREIGN KEY (EVENT_ID) REFERENCES event(ID),
+  FOREIGN KEY (USER_ID) REFERENCES user(ID)
+);
 
---
--- Table structure for table `bet`
---
+-- Data collected for machine learning: churn analysis
+CREATE TABLE login_log (
+  ID INT AUTO_INCREMENT PRIMARY KEY,
+  USER_ID INT NOT NULL,
+  CREATED_AT DATETIME NOT NULL,
+  FOREIGN KEY (USER_ID) REFERENCES user(ID)
+);
 
-CREATE TABLE `bet` (
-  `ID` int(11) NOT NULL,
-  `USER_ID` int(11) NOT NULL,
-  `EVENT_ID` int(11) NOT NULL,
-  `AMOUNT` decimal(12,2) NOT NULL,
-  `CREATED_AT` datetime NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- --------------------------------------------------------
-
---
--- Table structure for table `event`
---
-
-CREATE TABLE `event` (
-  `ID` int(11) NOT NULL,
-  `MARKET_ID` int(11) NOT NULL,
-  `PROPOSED_BY` int(11) NOT NULL,
-  `QUESTION` text NOT NULL,
-  `STATUS` varchar(30) NOT NULL,
-  `START_DATE` datetime NOT NULL,
-  `END_DATE` datetime NOT NULL,
-  `RESULT` varchar(100) DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- --------------------------------------------------------
-
---
--- Table structure for table `event_ad`
---
-
-CREATE TABLE `event_ad` (
-  `EVENT_ID` int(11) NOT NULL,
-  `AD_ID` int(11) NOT NULL,
-  `START_DATE` datetime NOT NULL,
-  `END_DATE` datetime NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- --------------------------------------------------------
-
---
--- Table structure for table `market`
---
-
-CREATE TABLE `market` (
-  `ID` int(11) NOT NULL,
-  `NAME` varchar(150) NOT NULL,
-  `DESCRIPTION` text DEFAULT NULL,
-  `STATUS` varchar(30) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- --------------------------------------------------------
-
---
--- Table structure for table `user`
---
-
-CREATE TABLE `user` (
-  `ID` int(11) NOT NULL,
-  `USERNAME` varchar(100) NOT NULL,
-  `EMAIL` varchar(255) NOT NULL,
-  `TOKEN_BALANCE` decimal(12,2) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- --------------------------------------------------------
-
---
--- Table structure for table `win_token`
---
-
-CREATE TABLE `win_token` (
-  `ID` int(11) NOT NULL,
-  `USER_ID` int(11) NOT NULL,
-  `AMOUNT` decimal(12,2) NOT NULL,
-  `CREATED_AT` datetime NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Indexes for dumped tables
---
-
---
--- Indexes for table `ad`
---
-ALTER TABLE `ad`
-  ADD PRIMARY KEY (`ID`);
-
---
--- Indexes for table `bet`
---
-ALTER TABLE `bet`
-  ADD PRIMARY KEY (`ID`),
-  ADD KEY `USER_ID` (`USER_ID`),
-  ADD KEY `EVENT_ID` (`EVENT_ID`);
-
---
--- Indexes for table `event`
---
-ALTER TABLE `event`
-  ADD PRIMARY KEY (`ID`),
-  ADD KEY `MARKET_ID` (`MARKET_ID`),
-  ADD KEY `PROPOSED_BY` (`PROPOSED_BY`);
-
---
--- Indexes for table `event_ad`
---
-ALTER TABLE `event_ad`
-  ADD PRIMARY KEY (`EVENT_ID`,`AD_ID`),
-  ADD KEY `AD_ID` (`AD_ID`);
-
---
--- Indexes for table `market`
---
-ALTER TABLE `market`
-  ADD PRIMARY KEY (`ID`);
-
---
--- Indexes for table `user`
---
-ALTER TABLE `user`
-  ADD PRIMARY KEY (`ID`),
-  ADD UNIQUE KEY `EMAIL` (`EMAIL`);
-
---
--- Indexes for table `win_token`
---
-ALTER TABLE `win_token`
-  ADD PRIMARY KEY (`ID`),
-  ADD KEY `USER_ID` (`USER_ID`);
-
---
--- AUTO_INCREMENT for dumped tables
---
-
---
--- AUTO_INCREMENT for table `ad`
---
-ALTER TABLE `ad`
-  MODIFY `ID` int(11) NOT NULL AUTO_INCREMENT;
-
---
--- AUTO_INCREMENT for table `bet`
---
-ALTER TABLE `bet`
-  MODIFY `ID` int(11) NOT NULL AUTO_INCREMENT;
-
---
--- AUTO_INCREMENT for table `event`
---
-ALTER TABLE `event`
-  MODIFY `ID` int(11) NOT NULL AUTO_INCREMENT;
-
---
--- AUTO_INCREMENT for table `market`
---
-ALTER TABLE `market`
-  MODIFY `ID` int(11) NOT NULL AUTO_INCREMENT;
-
---
--- AUTO_INCREMENT for table `user`
---
-ALTER TABLE `user`
-  MODIFY `ID` int(11) NOT NULL AUTO_INCREMENT;
-
---
--- AUTO_INCREMENT for table `win_token`
---
-ALTER TABLE `win_token`
-  MODIFY `ID` int(11) NOT NULL AUTO_INCREMENT;
-
---
--- Constraints for dumped tables
---
-
---
--- Constraints for table `bet`
---
-ALTER TABLE `bet`
-  ADD CONSTRAINT `bet_ibfk_1` FOREIGN KEY (`USER_ID`) REFERENCES `user` (`ID`),
-  ADD CONSTRAINT `bet_ibfk_2` FOREIGN KEY (`EVENT_ID`) REFERENCES `event` (`ID`);
-
---
--- Constraints for table `event`
---
-ALTER TABLE `event`
-  ADD CONSTRAINT `event_ibfk_1` FOREIGN KEY (`MARKET_ID`) REFERENCES `market` (`ID`),
-  ADD CONSTRAINT `event_ibfk_2` FOREIGN KEY (`PROPOSED_BY`) REFERENCES `user` (`ID`);
-
---
--- Constraints for table `event_ad`
---
-ALTER TABLE `event_ad`
-  ADD CONSTRAINT `event_ad_ibfk_1` FOREIGN KEY (`EVENT_ID`) REFERENCES `event` (`ID`),
-  ADD CONSTRAINT `event_ad_ibfk_2` FOREIGN KEY (`AD_ID`) REFERENCES `ad` (`ID`);
-
---
--- Constraints for table `win_token`
---
-ALTER TABLE `win_token`
-  ADD CONSTRAINT `win_token_ibfk_1` FOREIGN KEY (`USER_ID`) REFERENCES `user` (`ID`);
-COMMIT;
-
-/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
-/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
-/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+-- Demo data (fictional)
+INSERT INTO market (NAME) VALUES ('Esport'), ('Politics'), ('Sports');
+INSERT INTO staff (NAME, EMAIL, ROLE) VALUES
+('Ada', 'admin@demo.test', 'ADMIN'), ('Max', 'moderator@demo.test', 'MODERATOR'),
+('Amy', 'ads@demo.test', 'AD_MANAGER'), ('Noa', 'analyst@demo.test', 'ANALYST');
+INSERT INTO user (USERNAME, EMAIL, TOKEN_BALANCE, FAVOURITE_MARKET_ID, CREATED_AT) VALUES
+('Alice', 'alice@demo.test', 90, 3, NOW() - INTERVAL 60 DAY),
+('Bruno', 'bruno@demo.test', 70, 1, NOW() - INTERVAL 60 DAY),
+('Chloe', 'chloe@demo.test', 85, 2, NOW() - INTERVAL 60 DAY);
+INSERT INTO event (MARKET_ID, PROPOSED_BY, QUESTION, STATUS, END_DATE, YES_STAKE, NO_STAKE, YES_ODDS, NO_ODDS, REVIEWED_BY) VALUES
+(1, 1, 'Will Team East win the demo cup?', 'OPEN', NOW() + INTERVAL 60 DAY, 20, 5, 1.25, 5.00, 2),
+(3, 2, 'Will Red FC win the demo league?', 'OPEN', NOW() + INTERVAL 90 DAY, 0, 0, NULL, NULL, 2),
+(2, 3, 'Will the demo budget be voted?', 'OPEN', NOW() - INTERVAL 1 DAY, 10, 20, 3.00, 1.50, 2),
+(2, 1, 'Will turnout be above 60% in the demo election?', 'PENDING', NOW() + INTERVAL 30 DAY, 0, 0, NULL, NULL, NULL),
+(1, 2, 'Will something happen?', 'PENDING', NOW() + INTERVAL 30 DAY, 0, 0, NULL, NULL, NULL);
+INSERT INTO bet (USER_ID, EVENT_ID, CHOICE, AMOUNT, STATUS, CREATED_AT) VALUES
+(2, 1, 'Yes', 20, 'OPEN', NOW() - INTERVAL 3 DAY), (3, 1, 'No', 5, 'OPEN', NOW() - INTERVAL 3 DAY),
+(1, 3, 'Yes', 10, 'OPEN', NOW() - INTERVAL 4 DAY), (2, 3, 'No', 10, 'OPEN', NOW() - INTERVAL 4 DAY),
+(3, 3, 'No', 10, 'OPEN', NOW() - INTERVAL 4 DAY);
+INSERT INTO ad (TITLE, PRICE_PER_CLICK) VALUES ('Campus Coffee: -10%', 0.30), ('Find your internship', 0.50);
+INSERT INTO event_ad VALUES (1, 1), (2, 2);
+INSERT INTO ad_click (AD_ID, EVENT_ID, USER_ID, CREATED_AT) VALUES (1, 1, 2, NOW()), (2, 2, 1, NOW());
+INSERT INTO login_log (USER_ID, CREATED_AT) VALUES (1, NOW()), (2, NOW()), (3, NOW() - INTERVAL 40 DAY);

@@ -1,45 +1,41 @@
 <?php
-require 'db.php';
+/*
+  REGISTER.PHP
+  Role       : Creation d'un compte user
+  Acces      : tout le monde
+  Tables     : lit et ecrit user
+  A retenir  : 100 tokens offerts a l'inscription
+*/
+include 'db_connection.php'; ?>
+<html>
+<body>
+<?php include 'menu.php'; ?>
+<!-- Titre et contenu affiches dans la page -->
+<h1>Create an account</h1>
+<?php
+// isset : vrai seulement si le formulaire a ete envoye
+if (isset($_POST['email'])) {
+    // mysqli_real_escape_string : evite que les apostrophes cassent la requete SQL
+    $username = mysqli_real_escape_string($db, $_POST['username']);
+    $email = mysqli_real_escape_string($db, $_POST['email']);
 
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $username = $_POST['username'];
-    $email = $_POST['email'];
-    
-    try {
-        $pdo->beginTransaction();
-
-        // 1. Créer l'utilisateur avec 100 jetons par défaut
-        $sql = "INSERT INTO `USER` (USERNAME, EMAIL, TOKEN_BALANCE) VALUES (?, ?, 100.00)";
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute([$username, $email]);
-        
-        $user_id = $pdo->lastInsertId();
-
-        // 2. Tracer l'allocation initiale dans WIN_TOKEN (BPMN)
-        $sql2 = "INSERT INTO `WIN_TOKEN` (USER_ID, AMOUNT, CREATED_AT) VALUES (?, 100.00, NOW())";
-        $stmt2 = $pdo->prepare($sql2);
-        $stmt2->execute([$user_id]);
-
-        $pdo->commit();
-        echo "<p'>Account created ! 100 Tokens received !</p>";
-    } catch (Exception $e) {
-        $pdo->rollBack();
-        echo "<p'>Error : " . $e->getMessage() . "</p>";
+    $res = mysqli_query($db, "SELECT * FROM user WHERE EMAIL = '$email'");
+    // Une ligne trouvee = l'email existe deja
+    if (mysqli_fetch_array($res)) {
+        echo "This email is already used.";
+    } else {
+        // 100 = tokens offerts a chaque nouveau user
+        mysqli_query($db, "INSERT INTO user (USERNAME, EMAIL, TOKEN_BALANCE, CREATED_AT)
+                           VALUES ('$username', '$email', 100, NOW())");
+        echo "Account created, you received 100 tokens. You can now log in.";
     }
 }
 ?>
-<!DOCTYPE html>
-<html>
-<head><title>Inscription</title></head>
-<body>
-    <h2>Creating an account</h2>
-    <form method="POST">
-        <label>Username :</label><br>
-        <input type="text" name="username" required><br><br>
-        <label>Email :</label><br>
-        <input type="email" name="email" required><br><br>
-        <button type="submit">Inscription</button>
-    </form>
-    <a href="index.php">Back to home</a>
+<!-- Formulaire : envoye a cette meme page, lu en PHP avec $_POST -->
+<form method="post">
+    Username: <input type="text" name="username" maxlength="100" required><br>
+    Email: <input type="email" name="email" maxlength="255" required><br>
+    <input type="submit" value="Create">
+</form>
 </body>
 </html>
