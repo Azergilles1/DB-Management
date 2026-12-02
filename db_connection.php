@@ -1,13 +1,14 @@
 <?php
 $host = 'localhost';
-$dbname = 'db_project'; // Nom de votre base de données dans phpMyAdmin
-$username = 'root'; 
-$password = ''; 
+$user = 'root';
+$pass = '';
+$database = 'db_project'; // Nom de votre base de données dans phpMyAdmin
 
-try {
-    $pdo = new PDO("mysql:host=$host;dbname=$dbname;charset=utf8", $username, $password);
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-} catch(PDOException $e) {
-    die("Erreur de connexion : " . $e->getMessage());
+// Connexion à la base de données MySQL
+$dblink = @mysqli_connect($host, $user, $pass, $database);
+
+// Vérification de la connexion avec mysqli_connect_error()
+if (!$dblink) {
+    die('Could not connect: ' . mysqli_connect_error());
 }
 ?>

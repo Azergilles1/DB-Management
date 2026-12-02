@@ -20,27 +20,30 @@ session_start();
     </nav>
     <hr>
 
-    <?php if(isset($_SESSION['user_id'])): ?>
+    <?php if (isset($_SESSION['user_id'])): ?>
         <p>
-            Connecté en tant qu'Utilisateur ID: <?= $_SESSION['user_id'] ?>
+            Connecté en tant qu'Utilisateur ID: <?php echo $_SESSION['user_id']; ?>
         </p>
     <?php endif; ?>
 
-    <h2>Disponible Events</h2>
+    <h2>Available Events</h2>
     <table>
         <tr>
             <th>ID</th>
             <th>Question</th>
             <th>Status</th>
             <th>End Date</th>
-            <th>Cote</th>
+            <th>Odds</th>
         </tr>
         <?php
-        $stmt = $pdo->query("SELECT * FROM `EVENT`");
-        
-        // On vérifie s'il y a des événements
-        if ($stmt->rowCount() > 0) {
-            while ($row = $stmt->fetch()) {
+        $sql = "SELECT \* FROM \`EVENT\`"; 
+        $retval = mysqli_query($dblink, $sql); 
+        if (!$retval) 
+            { die('Could not get data: ' . mysqli_error($dblink)); }
+
+        // Vérification s'il y a des événements
+        if ($retval && mysqli_num_rows($retval) > 0) {
+            while ($row = mysqli_fetch_array($retval, MYSQLI_ASSOC)) {
                 echo "<tr>";
                 echo "<td>" . $row['ID'] . "</td>";
                 echo "<td>" . htmlspecialchars($row['QUESTION'] ?? '') . "</td>";
@@ -50,9 +53,11 @@ session_start();
                 echo "</tr>";
             }
         } else {
-            // S'il n'y a pas encore d'événement, on affiche un message
+            // S'il n'y a pas encore d'événement, affichage d'un message
             echo "<tr><td colspan='5'>Aucun événement pour le moment.</td></tr>";
         }
+
+        mysqli_close($dblink);
         ?>
     </table>
 </body>
