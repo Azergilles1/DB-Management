@@ -21,6 +21,8 @@ if (isset($_POST['email'])) {
         $_SESSION['user_id'] = $row['ID'];
         mysqli_query($db, "INSERT INTO login_log (USER_ID, CREATED_AT) VALUES ({$row['ID']}, NOW())");
         $message = "You are logged in.";
+        header("Location: my_account.php");
+        exit;
     } else {
         $message = "Unknown email.";
     }
