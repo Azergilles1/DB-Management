@@ -27,10 +27,16 @@ if (isset($_POST['question'])) {
     $question = mysqli_real_escape_string($db, $_POST['question']);
     $end_date = mysqli_real_escape_string($db, $_POST['end_date']);
 
-    mysqli_query($db, "INSERT INTO event (MARKET_ID, PROPOSED_BY, QUESTION, STATUS, END_DATE)
-                       VALUES ($market_id, $user_id, '$question', 'PENDING', '$end_date')");
-    echo "Event sent, a moderator will review it.";
-}
+    if($_POST['end_date'] <= strtotime(date("d-m-y h:i:s"))){
+        echo "The event must not be finished";
+    }
+    else{
+
+        mysqli_query($db, "INSERT INTO event (MARKET_ID, PROPOSED_BY, QUESTION, STATUS, END_DATE)
+                        VALUES ($market_id, $user_id, '$question', 'PENDING', '$end_date')");
+        echo "Event sent, a moderator will review it.";
+        }
+    }
 ?>
 <!-- Formulaire : envoye a cette meme page, lu en PHP avec $_POST -->
 <form method="post">
