@@ -26,6 +26,7 @@ if (isset($_POST['email'])) {
     } else {
         $message = "Unknown email.";
     }
+
 }
 ?>
 <html>
