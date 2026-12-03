@@ -23,7 +23,8 @@ CREATE TABLE staff (
   ID INT AUTO_INCREMENT PRIMARY KEY,
   NAME VARCHAR(100) NOT NULL,
   EMAIL VARCHAR(255) NOT NULL UNIQUE,
-  ROLE VARCHAR(20) NOT NULL
+  ROLE VARCHAR(20) NOT NULL,
+  PASSWORD_HASH VARCHAR(255) NULL
 );
 
 -- STATUS: PENDING, OPEN, REJECTED or RESOLVED
@@ -99,9 +100,11 @@ CREATE TABLE login_log (
 
 -- Demo data (fictional)
 INSERT INTO market (NAME) VALUES ('Esport'), ('Politics'), ('Sports');
-INSERT INTO staff (NAME, EMAIL, ROLE) VALUES
-('Ada', 'admin@demo.test', 'ADMIN'), ('Max', 'moderator@demo.test', 'MODERATOR'),
-('Amy', 'ads@demo.test', 'AD_MANAGER'), ('Noa', 'analyst@demo.test', 'ANALYST');
+INSERT INTO staff (NAME, EMAIL, ROLE, PASSWORD_HASH) VALUES
+('Ada', 'admin@demo.test', 'ADMIN', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi'),
+('Max', 'moderator@demo.test', 'MODERATOR', NULL),
+('Amy', 'ads@demo.test', 'AD_MANAGER', NULL),
+('Noa', 'analyst@demo.test', 'ANALYST', NULL);
 INSERT INTO user (USERNAME, EMAIL, TOKEN_BALANCE, FAVOURITE_MARKET_ID, CREATED_AT) VALUES
 ('Alice', 'alice@demo.test', 90, 3, NOW() - INTERVAL 60 DAY),
 ('Bruno', 'bruno@demo.test', 70, 1, NOW() - INTERVAL 60 DAY),
