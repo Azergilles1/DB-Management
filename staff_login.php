@@ -20,12 +20,25 @@ if (isset($_POST['email'])) {
         // On retient qui est connecte, et son role juste apres
         $_SESSION['staff_id'] = $row['ID'];
         $_SESSION['role'] = $row['ROLE'];
-        $message = "You are logged in.";
+        $page = "index.php";
+        if ($row['ROLE'] == 'MODERATOR') {
+            $page = "review_events.php";
+        } else if ($row['ROLE'] == 'AD_MANAGER') {
+            $page = "ads.php";
+        } else if ($row['ROLE'] == 'ANALYST') {
+            $page = "dashboard.php";
+        } else if ($row['ROLE'] == 'ADMIN') {
+            $page = "admin.php";
+        }       
+        // Redirection : doit se faire avant tout affichage HTML
+        header("Location: $page");
+        exit;
     } else {
         $message = "Unknown email.";
     }
 }
 ?>
+
 <html>
 <body>
 <?php include 'menu.php'; ?>
