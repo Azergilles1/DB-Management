@@ -101,7 +101,7 @@ CREATE TABLE login_log (
 -- Demo data (fictional)
 INSERT INTO market (NAME) VALUES ('Esport'), ('Politics'), ('Sports');
 INSERT INTO staff (NAME, EMAIL, ROLE, PASSWORD_HASH) VALUES
-('Ada', 'admin@demo.test', 'ADMIN', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi'),
+('Ada', 'admin@demo.test', 'ADMIN', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi'),
 ('Max', 'moderator@demo.test', 'MODERATOR', NULL),
 ('Amy', 'ads@demo.test', 'AD_MANAGER', NULL),
 ('Noa', 'analyst@demo.test', 'ANALYST', NULL);
