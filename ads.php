@@ -10,6 +10,7 @@ include 'db_connection.php'; ?>
 <html>
 <body>
 <?php
+$message = "";
 include 'menu.php';
 // PROTECTION : sans le bon role, die() arrete la page ici
 if (!isset($_SESSION['role']) || ($_SESSION['role'] != 'AD_MANAGER' && $_SESSION['role'] != 'ADMIN')) {
@@ -34,7 +35,9 @@ if (isset($_POST['ad_id'])) {
     // Aucune ligne trouvee = le lien n'existe pas encore, on le cree
     if (!mysqli_fetch_array($res)) {
         mysqli_query($db, "INSERT INTO event_ad (EVENT_ID, AD_ID) VALUES ($event_id, $ad_id)");
+
     }
+    $message = "Ad linked.";
 }
 ?>
 <!-- Titre et contenu affiches dans la page -->
@@ -64,6 +67,7 @@ while ($row = mysqli_fetch_array($res)) {
     Price per click: <input type="number" name="price" min="0" max="999" step="0.01" required>
     <input type="submit" value="Add">
 </form>
+<?php echo $message; ?>
 <h2>Put an ad on an event</h2>
 <!-- Formulaire : envoye a cette meme page, lu en PHP avec $_POST -->
 <form method="post">
